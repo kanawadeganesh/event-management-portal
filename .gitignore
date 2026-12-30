@@ -1,0 +1,17 @@
+**/node_modules/
+# The tracked .env files contain demo values for local review.
+**/.env*
+!**/.env.example
+!**/.env.test.example
+!/.env
+!/frontend/.env
+!/backend/.env
+!/backend/.env.test
+**/dist/
+**/coverage/
+**/*.log
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/uploads-test/
+.DS_Store
+*.zip

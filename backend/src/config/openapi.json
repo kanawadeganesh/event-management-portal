@@ -1,0 +1,5636 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Gather Event Management API",
+    "version": "1.0.0",
+    "description": "UTC scheduling, protected media and single active login. Browser: HttpOnly cookie + trusted Origin and X-CSRF-Protection: 1 for writes. Postman: X-Auth-Mode: bearer at login, then bearer authorization. Admin role required for all /admin routes."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "Authenticate and replace the active session",
+        "description": "Authenticate and replace the active session. Access: Public.",
+        "operationId": "post_auth_login",
+        "tags": ["Authentication"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Authenticate and replace the active session."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "$ref": "#/components/schemas/User"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "accessToken": {
+                          "type": "string",
+                          "description": "Present only when X-Auth-Mode: bearer is explicitly requested."
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Authenticate and replace the active session.",
+                  "data": {
+                    "user": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "username": "user",
+                      "name": "Jordan Lee",
+                      "role": "USER"
+                    },
+                    "expiresAt": "2027-01-15T12:30:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Protection",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Required with browser Origin/cookie authentication. Bearer clients exempt."
+          },
+          {
+            "name": "X-Auth-Mode",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["bearer"]
+            },
+            "description": "Request an access token for Postman/server clients. Omit in browsers."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "additionalProperties": false,
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "example": {
+                  "username": "user",
+                  "password": "User@123"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Revoke the current session",
+        "description": "Revoke the current session. Access: Private.",
+        "operationId": "post_auth_logout",
+        "tags": ["Authentication"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Revoke the current session."
+                    },
+                    "data": {
+                      "nullable": true
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Revoke the current session.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Protection",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Required with browser Origin/cookie authentication. Bearer clients exempt."
+          }
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Get the current user",
+        "description": "Get the current user. Access: Private.",
+        "operationId": "get_auth_me",
+        "tags": ["Authentication"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Get the current user."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "$ref": "#/components/schemas/User"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Get the current user.",
+                  "data": {
+                    "user": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "username": "user",
+                      "name": "Jordan Lee",
+                      "role": "USER"
+                    },
+                    "expiresAt": "2027-01-15T12:30:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/events": {
+      "post": {
+        "summary": "Create a scheduled event with photos",
+        "description": "Create a scheduled event with photos. Access: Private.",
+        "operationId": "post_events",
+        "tags": ["Events"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Create a scheduled event with photos."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Event"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Create a scheduled event with photos.",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "title": "Technology Conference",
+                    "description": "Annual technology conference.",
+                    "userId": "00000000-0000-4000-8000-000000000001",
+                    "categoryId": "00000000-0000-4000-8000-000000000001",
+                    "publishAt": "2026-01-15T04:30:00.000Z",
+                    "timezone": "Asia/Kolkata",
+                    "localPublishAt": "2026-01-15T04:30:00.000Z",
+                    "viewingTimezone": "UTC",
+                    "deletedAt": null,
+                    "createdAt": "2026-01-01T00:00:00.000Z",
+                    "updatedAt": "2026-01-01T00:00:00.000Z",
+                    "status": "PUBLISHED",
+                    "user": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "username": "user",
+                      "name": "Jordan Lee",
+                      "role": "USER"
+                    },
+                    "category": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "Technology",
+                      "parentId": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "children": []
+                    },
+                    "media": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "originalName": "conference.png",
+                        "mimeType": "image/png",
+                        "fileSize": 11213,
+                        "url": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Protection",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Required with browser Origin/cookie authentication. Bearer clients exempt."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEvent"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List published events",
+        "description": "List published events. Access: Public.",
+        "operationId": "get_events",
+        "tags": ["Events"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "List published events."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Event"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/Pagination"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "List published events.",
+                  "data": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "title": "Technology Conference",
+                      "description": "Annual technology conference.",
+                      "userId": "00000000-0000-4000-8000-000000000001",
+                      "categoryId": "00000000-0000-4000-8000-000000000001",
+                      "publishAt": "2026-01-15T04:30:00.000Z",
+                      "timezone": "Asia/Kolkata",
+                      "localPublishAt": "2026-01-15T04:30:00.000Z",
+                      "viewingTimezone": "UTC",
+                      "deletedAt": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "status": "PUBLISHED",
+                      "user": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "username": "user",
+                        "name": "Jordan Lee",
+                        "role": "USER"
+                      },
+                      "category": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "Technology",
+                        "parentId": null,
+                        "createdAt": "2026-01-01T00:00:00.000Z",
+                        "updatedAt": "2026-01-01T00:00:00.000Z",
+                        "children": []
+                      },
+                      "media": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "originalName": "conference.png",
+                          "mimeType": "image/png",
+                          "fileSize": 11213,
+                          "url": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+                        }
+                      ]
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "limit": 10,
+                    "total": 1,
+                    "totalPages": 1
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Case insensitive title search.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "description": "Valid IANA timezone for representation.",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          }
+        ]
+      }
+    },
+    "/events/my-events": {
+      "get": {
+        "summary": "List all owned events",
+        "description": "List all owned events. Access: Private.",
+        "operationId": "get_events_my-events",
+        "tags": ["Events"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "List all owned events."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Event"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/Pagination"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "List all owned events.",
+                  "data": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "title": "Technology Conference",
+                      "description": "Annual technology conference.",
+                      "userId": "00000000-0000-4000-8000-000000000001",
+                      "categoryId": "00000000-0000-4000-8000-000000000001",
+                      "publishAt": "2026-01-15T04:30:00.000Z",
+                      "timezone": "Asia/Kolkata",
+                      "localPublishAt": "2026-01-15T04:30:00.000Z",
+                      "viewingTimezone": "UTC",
+                      "deletedAt": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "status": "PUBLISHED",
+                      "user": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "username": "user",
+                        "name": "Jordan Lee",
+                        "role": "USER"
+                      },
+                      "category": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "Technology",
+                        "parentId": null,
+                        "createdAt": "2026-01-01T00:00:00.000Z",
+                        "updatedAt": "2026-01-01T00:00:00.000Z",
+                        "children": []
+                      },
+                      "media": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "originalName": "conference.png",
+                          "mimeType": "image/png",
+                          "fileSize": 11213,
+                          "url": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+                        }
+                      ]
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "limit": 10,
+                    "total": 1,
+                    "totalPages": 1
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Case insensitive title search.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "description": "Valid IANA timezone for representation.",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/events": {
+      "get": {
+        "summary": "List and filter all events",
+        "description": "List and filter all events. Access: Admin.",
+        "operationId": "get_admin_events",
+        "tags": ["Admin"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "List and filter all events."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Event"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/Pagination"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "List and filter all events.",
+                  "data": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "title": "Technology Conference",
+                      "description": "Annual technology conference.",
+                      "userId": "00000000-0000-4000-8000-000000000001",
+                      "categoryId": "00000000-0000-4000-8000-000000000001",
+                      "publishAt": "2026-01-15T04:30:00.000Z",
+                      "timezone": "Asia/Kolkata",
+                      "localPublishAt": "2026-01-15T04:30:00.000Z",
+                      "viewingTimezone": "UTC",
+                      "deletedAt": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "status": "PUBLISHED",
+                      "user": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "username": "user",
+                        "name": "Jordan Lee",
+                        "role": "USER"
+                      },
+                      "category": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "Technology",
+                        "parentId": null,
+                        "createdAt": "2026-01-01T00:00:00.000Z",
+                        "updatedAt": "2026-01-01T00:00:00.000Z",
+                        "children": []
+                      },
+                      "media": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "originalName": "conference.png",
+                          "mimeType": "image/png",
+                          "fileSize": 11213,
+                          "url": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+                        }
+                      ]
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "limit": 10,
+                    "total": 1,
+                    "totalPages": 1
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Case insensitive title search.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "description": "Valid IANA timezone for representation.",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": ["all", "published", "waiting", "deleted"],
+              "default": "all"
+            }
+          }
+        ]
+      }
+    },
+    "/events/{eventId}": {
+      "get": {
+        "summary": "Get event details",
+        "description": "Get event details. Access: Public/owner/admin.",
+        "operationId": "get_events_eventId",
+        "tags": ["Events"],
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Get event details."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Event"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Get event details.",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "title": "Technology Conference",
+                    "description": "Annual technology conference.",
+                    "userId": "00000000-0000-4000-8000-000000000001",
+                    "categoryId": "00000000-0000-4000-8000-000000000001",
+                    "publishAt": "2026-01-15T04:30:00.000Z",
+                    "timezone": "Asia/Kolkata",
+                    "localPublishAt": "2026-01-15T04:30:00.000Z",
+                    "viewingTimezone": "UTC",
+                    "deletedAt": null,
+                    "createdAt": "2026-01-01T00:00:00.000Z",
+                    "updatedAt": "2026-01-01T00:00:00.000Z",
+                    "status": "PUBLISHED",
+                    "user": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "username": "user",
+                      "name": "Jordan Lee",
+                      "role": "USER"
+                    },
+                    "category": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "Technology",
+                      "parentId": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "children": []
+                    },
+                    "media": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "originalName": "conference.png",
+                        "mimeType": "image/png",
+                        "fileSize": 11213,
+                        "url": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Soft-delete event",
+        "description": "Soft-delete event. Access: Private owner.",
+        "operationId": "delete_events_eventId",
+        "tags": ["Events"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Soft-delete event."
+                    },
+                    "data": {
+                      "nullable": true
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Soft-delete event.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Protection",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Required with browser Origin/cookie authentication. Bearer clients exempt."
+          }
+        ]
+      }
+    },
+    "/admin/events/{eventId}": {
+      "get": {
+        "summary": "Get event details",
+        "description": "Get event details. Access: Admin.",
+        "operationId": "get_admin_events_eventId",
+        "tags": ["Admin"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Get event details."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Event"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Get event details.",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "title": "Technology Conference",
+                    "description": "Annual technology conference.",
+                    "userId": "00000000-0000-4000-8000-000000000001",
+                    "categoryId": "00000000-0000-4000-8000-000000000001",
+                    "publishAt": "2026-01-15T04:30:00.000Z",
+                    "timezone": "Asia/Kolkata",
+                    "localPublishAt": "2026-01-15T04:30:00.000Z",
+                    "viewingTimezone": "UTC",
+                    "deletedAt": null,
+                    "createdAt": "2026-01-01T00:00:00.000Z",
+                    "updatedAt": "2026-01-01T00:00:00.000Z",
+                    "status": "PUBLISHED",
+                    "user": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "username": "user",
+                      "name": "Jordan Lee",
+                      "role": "USER"
+                    },
+                    "category": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "Technology",
+                      "parentId": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "children": []
+                    },
+                    "media": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "originalName": "conference.png",
+                        "mimeType": "image/png",
+                        "fileSize": 11213,
+                        "url": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Soft-delete event",
+        "description": "Soft-delete event. Access: Admin.",
+        "operationId": "delete_admin_events_eventId",
+        "tags": ["Admin"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Soft-delete event."
+                    },
+                    "data": {
+                      "nullable": true
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Soft-delete event.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Protection",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Required with browser Origin/cookie authentication. Bearer clients exempt."
+          }
+        ]
+      }
+    },
+    "/admin/events/{eventId}/permanent": {
+      "delete": {
+        "summary": "Permanently delete a soft-deleted event and queue media cleanup",
+        "description": "Permanently delete a soft-deleted event and queue media cleanup. Access: Admin.",
+        "operationId": "delete_admin_events_eventId_permanent",
+        "tags": ["Admin"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Permanently delete a soft-deleted event and queue media cleanup."
+                    },
+                    "data": {
+                      "nullable": true
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Permanently delete a soft-deleted event and queue media cleanup.",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Protection",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Required with browser Origin/cookie authentication. Bearer clients exempt."
+          }
+        ]
+      }
+    },
+    "/admin/events/{eventId}/restore": {
+      "patch": {
+        "summary": "Restore event with visibility derived from publish time",
+        "description": "Restore event with visibility derived from publish time. Access: Admin.",
+        "operationId": "patch_admin_events_eventId_restore",
+        "tags": ["Admin"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Restore event with visibility derived from publish time."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Event"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Restore event with visibility derived from publish time.",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "title": "Technology Conference",
+                    "description": "Annual technology conference.",
+                    "userId": "00000000-0000-4000-8000-000000000001",
+                    "categoryId": "00000000-0000-4000-8000-000000000001",
+                    "publishAt": "2026-01-15T04:30:00.000Z",
+                    "timezone": "Asia/Kolkata",
+                    "localPublishAt": "2026-01-15T04:30:00.000Z",
+                    "viewingTimezone": "UTC",
+                    "deletedAt": null,
+                    "createdAt": "2026-01-01T00:00:00.000Z",
+                    "updatedAt": "2026-01-01T00:00:00.000Z",
+                    "status": "PUBLISHED",
+                    "user": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "username": "user",
+                      "name": "Jordan Lee",
+                      "role": "USER"
+                    },
+                    "category": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "Technology",
+                      "parentId": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "children": []
+                    },
+                    "media": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "originalName": "conference.png",
+                        "mimeType": "image/png",
+                        "fileSize": 11213,
+                        "url": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Protection",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Required with browser Origin/cookie authentication. Bearer clients exempt."
+          }
+        ]
+      }
+    },
+    "/categories": {
+      "get": {
+        "summary": "Get the nested category tree",
+        "description": "Get the nested category tree. Access: Public.",
+        "operationId": "get_categories",
+        "tags": ["Categories"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Get the nested category tree."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Category"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Get the nested category tree.",
+                  "data": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "Technology",
+                      "parentId": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "children": []
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/categories/{categoryId}": {
+      "get": {
+        "summary": "Get category details",
+        "description": "Get category details. Access: Public.",
+        "operationId": "get_categories_categoryId",
+        "tags": ["Categories"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Get category details."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Get category details.",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Technology",
+                    "parentId": null,
+                    "createdAt": "2026-01-01T00:00:00.000Z",
+                    "updatedAt": "2026-01-01T00:00:00.000Z",
+                    "children": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/categories": {
+      "get": {
+        "summary": "Get the nested category tree",
+        "description": "Get the nested category tree. Access: Admin.",
+        "operationId": "get_admin_categories",
+        "tags": ["Categories"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Get the nested category tree."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Category"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Get the nested category tree.",
+                  "data": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "Technology",
+                      "parentId": null,
+                      "createdAt": "2026-01-01T00:00:00.000Z",
+                      "updatedAt": "2026-01-01T00:00:00.000Z",
+                      "children": []
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": []
+      },
+      "post": {
+        "summary": "Create a root category or subcategory",
+        "description": "Create a root category or subcategory. Access: Admin.",
+        "operationId": "post_admin_categories",
+        "tags": ["Categories"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Create a root category or subcategory."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Create a root category or subcategory.",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Technology",
+                    "parentId": null,
+                    "createdAt": "2026-01-01T00:00:00.000Z",
+                    "updatedAt": "2026-01-01T00:00:00.000Z",
+                    "children": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Protection",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Required with browser Origin/cookie authentication. Bearer clients exempt."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategory"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/categories/{categoryId}": {
+      "get": {
+        "summary": "Get category details",
+        "description": "Get category details. Access: Admin.",
+        "operationId": "get_admin_categories_categoryId",
+        "tags": ["Categories"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Get category details."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Get category details.",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Technology",
+                    "parentId": null,
+                    "createdAt": "2026-01-01T00:00:00.000Z",
+                    "updatedAt": "2026-01-01T00:00:00.000Z",
+                    "children": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/dashboard/stats": {
+      "get": {
+        "summary": "Get dashboard counts and five recent events",
+        "description": "Get dashboard counts and five recent events. Access: Admin.",
+        "operationId": "get_admin_dashboard_stats",
+        "tags": ["Admin"],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Get dashboard counts and five recent events."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "published": {
+                          "type": "integer"
+                        },
+                        "waiting": {
+                          "type": "integer"
+                        },
+                        "deleted": {
+                          "type": "integer"
+                        },
+                        "categories": {
+                          "type": "integer"
+                        },
+                        "recent": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Event"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Get dashboard counts and five recent events.",
+                  "data": {
+                    "total": 6,
+                    "published": 6,
+                    "waiting": 6,
+                    "deleted": 6,
+                    "categories": 6,
+                    "recent": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "title": "Technology Conference",
+                        "description": "Annual technology conference.",
+                        "userId": "00000000-0000-4000-8000-000000000001",
+                        "categoryId": "00000000-0000-4000-8000-000000000001",
+                        "publishAt": "2026-01-15T04:30:00.000Z",
+                        "timezone": "Asia/Kolkata",
+                        "localPublishAt": "2026-01-15T04:30:00.000Z",
+                        "viewingTimezone": "UTC",
+                        "deletedAt": null,
+                        "createdAt": "2026-01-01T00:00:00.000Z",
+                        "updatedAt": "2026-01-01T00:00:00.000Z",
+                        "status": "PUBLISHED",
+                        "user": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "username": "user",
+                          "name": "Jordan Lee",
+                          "role": "USER"
+                        },
+                        "category": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "Technology",
+                          "parentId": null,
+                          "createdAt": "2026-01-01T00:00:00.000Z",
+                          "updatedAt": "2026-01-01T00:00:00.000Z",
+                          "children": []
+                        },
+                        "media": [
+                          {
+                            "id": "00000000-0000-4000-8000-000000000001",
+                            "originalName": "conference.png",
+                            "mimeType": "image/png",
+                            "fileSize": 11213,
+                            "url": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          }
+        ]
+      }
+    },
+    "/media/{mediaId}": {
+      "get": {
+        "summary": "Stream visible event media",
+        "description": "Stream visible event media. Access: Public/owner/admin.",
+        "operationId": "get_media_mediaId",
+        "tags": ["Media"],
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image stream. Cache-Control: private, no-store. Same visibility rules as event details.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Check application and database readiness",
+        "description": "Check application and database readiness. Access: Public.",
+        "operationId": "get_health",
+        "tags": ["System"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Check application and database readiness."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "example": "ok"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Check application and database readiness.",
+                  "data": {
+                    "status": "ok"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Malformed request.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Your session is no longer active. Please log in.",
+                  "code": "SESSION_REVOKED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or CSRF verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Access denied.",
+                  "code": "FORBIDDEN",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource absent or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found.",
+                  "code": "NOT_FOUND",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Uniqueness or deletion state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested operation conflicts with current state.",
+                  "code": "CONFLICT",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or image exceeds size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Upload exceeds file size limits.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Only JPEG, PNG and WebP image content is accepted.",
+                  "code": "INVALID_FILE",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, including timezone and DST checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed.",
+                  "code": "VALIDATION_ERROR",
+                  "errors": [
+                    {
+                      "field": "title",
+                      "message": "Title must contain at least 3 characters."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests.",
+                  "code": "RATE_LIMITED",
+                  "errors": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred.",
+                  "code": "INTERNAL_ERROR",
+                  "errors": []
+                }
+              }
+            }
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api-docs": {
+      "get": {
+        "summary": "Interactive API documentation",
+        "tags": ["System"],
+        "servers": [
+          {
+            "url": "/"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Swagger UI HTML",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "portal_session"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["success", "message", "code", "errors"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed."
+          },
+          "code": {
+            "type": "string",
+            "example": "VALIDATION_ERROR"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["ADMIN", "USER"]
+          }
+        }
+      },
+      "Media": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originalName": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": ["image/jpeg", "image/png", "image/webp"]
+          },
+          "fileSize": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string",
+            "example": "/api/v1/media/00000000-0000-4000-8000-000000000001"
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-15T04:30:00Z"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Asia/Kolkata"
+          },
+          "localPublishAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-15T10:00:00+05:30"
+          },
+          "viewingTimezone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PUBLISHED", "WAITING", "DELETED"]
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            }
+          }
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "example": 1
+          },
+          "limit": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 12
+          },
+          "totalPages": {
+            "type": "integer",
+            "example": 2
+          }
+        }
+      },
+      "CreateEvent": {
+        "type": "object",
+        "required": [
+          "title",
+          "description",
+          "categoryId",
+          "publishDate",
+          "publishTime",
+          "timezone"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "example": "Technology Conference"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 10000,
+            "example": "Annual technology conference."
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publishDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-15"
+          },
+          "publishTime": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "example": "10:00"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Asia/Kolkata",
+            "description": "Valid IANA zone. Nonexistent or ambiguous DST wall times are rejected."
+          },
+          "photos": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "format": "binary"
+            },
+            "description": "Optional. JPEG, PNG, WebP only; actual content sniffed. 5 MB per image."
+          }
+        }
+      },
+      "CreateCategory": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "default": null
+          }
+        },
+        "example": {
+          "name": "Node.js",
+          "parentId": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique @db.VarChar(80)
+  passwordHash String
+  name         String   @db.VarChar(120)
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  session      Session?
+  events       Event[]
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String     @db.VarChar(100)
+  parentId  String?    @db.Uuid
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
+  events    Event[]
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([parentId])
+}
+
+model Event {
+  id          String       @id @default(uuid()) @db.Uuid
+  title       String       @db.VarChar(200)
+  description String       @db.Text
+  userId      String       @db.Uuid
+  categoryId  String       @db.Uuid
+  publishAt   DateTime     @db.Timestamptz(3)
+  timezone    String       @db.VarChar(100)
+  deletedAt   DateTime?    @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  media       EventMedia[]
+
+  @@index([deletedAt, publishAt, id])
+  @@index([userId, deletedAt, publishAt])
+  @@index([categoryId, publishAt])
+}
+
+model EventMedia {
+  id           String   @id @default(uuid()) @db.Uuid
+  eventId      String   @db.Uuid
+  originalName String
+  fileName     String   @unique
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+// Durable filesystem outbox: deletion is retried independently of DB transactions.
+model FileCleanup {
+  id        String   @id @default(uuid()) @db.Uuid
+  fileName  String   @unique
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
